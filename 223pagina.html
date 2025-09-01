@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trabalho — Missão ODS 6</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #0b132b;
+      color: #fff;
+      margin: 0;
+      padding: 0;
+      text-align: center;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 25px;
+      background: #1c2541;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+    header h1 { font-size: 20px; margin: 0; }
+    .hud { display: flex; gap: 15px; align-items: center; }
+    .hud span {
+      background: #3a506b;
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    .container { padding: 20px; }
+    .progress-bar {
+      background: #3a506b; border-radius: 10px; overflow: hidden;
+      margin: 15px auto; height: 15px; width: 80%;
+    }
+    .progress { height: 100%; width: 0; background: #5bc0be; transition: width 0.3s; }
+    .grid {
+      display: grid; grid-template-columns: repeat(4, 100px);
+      grid-gap: 15px; justify-content: center; margin-top: 20px;
+    }
+    .cell {
+      width: 100px; height: 80px; background: #1c2541;
+      border: 2px dashed #3a506b; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: background 0.2s;
+    }
+    .cell:hover { background: #3a506b; }
+    .drop { font-size: 24px; }
+    .game-area {
+      position: relative; width: 80%; height: 400px;
+      margin: 20px auto; border: 2px solid #3a506b; border-radius: 12px;
+      background: #1c2541; overflow: hidden;
+    }
+    .bucket {
+      position: absolute; bottom: 10px; left: 50%;
+      transform: translateX(-50%);
+      width: 80px; height: 40px;
+      background: #5bc0be; border-radius: 10px;
+    }
+    .falling-drop {
+      position: absolute; top: 0;
+      font-size: 24px;
+      animation: fall 4s linear forwards;
+    }
+    @keyframes fall {
+      from { top: 0; }
+      to { top: 100%; }
+    }
+    .quiz { max-width: 500px; margin: 20px auto; text-align: left; }
+    .quiz h3 { margin-bottom: 10px; }
+    .quiz button {
+      display: block; margin: 5px 0;
+      background: #3a506b; color: #fff; border: none;
+      padding: 10px; border-radius: 8px; cursor: pointer;
+    }
+    .quiz button:hover { background: #5bc0be; }
+    footer {
+      margin-top: 30px; padding: 10px; background: #1c2541;
+      font-size: 14px; color: #5bc0be;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>💧 Trabalho — Missão ODS 6</h1>
+    <div class="hud">
+      <span>🏆 <span id="score">0</span> pts</span>
+      <span>💧 <span id="water">0</span> L</span>
+      <span>❤️ <span id="lives">3</span></span>
+    </div>
+  </header>
+
+  <div class="container" id="game-container">
+    <div id="level1">
+      <div class="progress-bar"><div class="progress" id="progress"></div></div>
+      <h2>Nível 1 — Caça aos Vazamentos</h2>
+      <p>Clique no cano que está vazando!</p>
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <div id="level2" style="display:none;">
+      <h2>Nível 2 — Pegue as Gotas!</h2>
+      <p>Use ⬅️ e ➡️ para mover a caixa de aguá limpa.<br>
+      💧 Azul dá pontos | ❌ Vermelha tira pontos</p>
+      <div class="game-area" id="gameArea">
+        <div class="bucket" id="bucket"></div>
+      </div>
+    </div>
+
+    <div id="level3" style="display:none;">
+      <h2>Nível 3 — Quiz da Água</h2>
+      <div class="quiz" id="quiz"></div>
+    </div>
+  </div>
+
+  <footer>
+    Criado por <strong>JOÃO MAMBRIZ</strong>
+  </footer>
+
+  <script>
+    let score = 0, water = 0, lives = 3;
+    const scoreEl = document.getElementById("score");
+    const waterEl = document.getElementById("water");
+    const livesEl = document.getElementById("lives");
+    const progressEl = document.getElementById("progress");
+
+    // ===== NÍVEL 1 =====
+    const grid = document.getElementById("grid");
+    let currentDrop = null, interval;
+
+    for (let i = 0; i < 12; i++) {
+      const cell = document.createElement("div");
+      cell.classList.add("cell");
+      cell.addEventListener("click", () => clickCell(i));
+      grid.appendChild(cell);
+    }
+    function startLevel1() { interval = setInterval(spawnDrop, 1200); }
+    function spawnDrop() {
+      if (currentDrop !== null) {
+        lives--; livesEl.textContent = lives;
+        if (lives <= 0) { alert("Fim de jogo!"); location.reload(); }
+      }
+      clearGrid();
+      let index = Math.floor(Math.random() * 12);
+      grid.children[index].innerHTML = "<div class='drop'>💧</div>";
+      currentDrop = index;
+    }
+    function clickCell(i) {
+      if (i === currentDrop) {
+        score += 10; water += 5;
+        updateHUD();
+        progressEl.style.width = Math.min(score,100) + "%";
+        clearGrid(); currentDrop = null;
+        if (score >= 100) nextLevel(2);
+      }
+    }
+    function clearGrid(){ for (let c of grid.children) c.innerHTML=""; }
+
+    // ===== NÍVEL 2 =====
+    const bucket = document.getElementById("bucket");
+    const gameArea = document.getElementById("gameArea");
+    let bucketPos = gameArea.offsetWidth/2 - 40;
+    let dropInterval;
+
+    document.addEventListener("keydown", e => {
+      if (document.getElementById("level2").style.display==="none") return;
+      if (e.key==="ArrowLeft") bucketPos -= 20;
+      if (e.key==="ArrowRight") bucketPos += 20;
+      bucketPos = Math.max(0, Math.min(gameArea.offsetWidth-80, bucketPos));
+      bucket.style.left = bucketPos+"px";
+    });
+
+    function startLevel2() { dropInterval=setInterval(spawnFallingDrop,1000); }
+    function spawnFallingDrop() {
+      const drop=document.createElement("div");
+      drop.classList.add("falling-drop");
+      drop.textContent=Math.random()>0.3?"💧":"❌";
+      drop.style.left=Math.random()*(gameArea.offsetWidth-20)+"px";
+      gameArea.appendChild(drop);
+      let fall=setInterval(()=>{
+        let dropRect=drop.getBoundingClientRect();
+        let bucketRect=bucket.getBoundingClientRect();
+        if (dropRect.bottom>=bucketRect.top &&
+            dropRect.left<bucketRect.right &&
+            dropRect.right>bucketRect.left) {
+          if(drop.textContent==="💧"){ score+=10; water+=5; }
+          else { score-=5; }
+          updateHUD(); drop.remove(); clearInterval(fall);
+          if(score>=150){ nextLevel(3); }
+        }
+        if(dropRect.top>window.innerHeight){ drop.remove(); clearInterval(fall); }
+      },50);
+    }
+
+    // ===== NÍVEL 3 QUIZ =====
+    const quizEl=document.getElementById("quiz");
+    const questions=[
+      {q:"Qual é o objetivo do ODS 6?",a:["Energia limpa","Água potável e saneamento","Educação de qualidade"],c:1},
+      {q:"Quanto do corpo humano é água?",a:["30%","60%","90%"],c:1},
+      {q:"Qual destas ações economiza mais água?",a:["Banho de 5 min","Banho de 15 min","Deixar torneira aberta"],c:0}
+    ];
+    let qIndex=0;
+    function loadQuiz(){
+      if(qIndex>=questions.length){ alert("Fim do jogo! Pontuação final: "+score); location.reload(); return; }
+      quizEl.innerHTML="";
+      let q=questions[qIndex];
+      let h=document.createElement("h3"); h.textContent=q.q; quizEl.appendChild(h);
+      q.a.forEach((alt,i)=>{
+        let btn=document.createElement("button");
+        btn.textContent=alt;
+        btn.onclick=()=>{
+          if(i===q.c) score+=20;
+          updateHUD(); qIndex++; loadQuiz();
+        };
+        quizEl.appendChild(btn);
+      });
+    }
+
+    // ===== Controle de níveis =====
+    function updateHUD(){ scoreEl.textContent=score; waterEl.textContent=water; livesEl.textContent=lives; }
+    function nextLevel(n){
+      clearInterval(interval); clearInterval(dropInterval);
+      document.getElementById("level1").style.display="none";
+      document.getElementById("level2").style.display="none";
+      document.getElementById("level3").style.display="none";
+      if(n===2){ document.getElementById("level2").style.display="block"; startLevel2(); }
+      if(n===3){ document.getElementById("level3").style.display="block"; loadQuiz(); }
+    }
+
+    // Início
+    startLevel1();
+  </script>
+</body>
+</html>
